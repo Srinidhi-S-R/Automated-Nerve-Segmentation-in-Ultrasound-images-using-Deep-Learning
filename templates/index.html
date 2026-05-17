@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NeuroSeg · Nerve Segmentation AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* ── CSS Variables ── */
+  :root {
+    --bg:        #080c10;
+    --surface:   #0e1520;
+    --surface2:  #131d2b;
+    --border:    #1e2e42;
+    --accent:    #00c8ff;
+    --accent2:   #ff3a5c;
+    --nerve:     #ff3a5c;
+    --text:      #c8ddf0;
+    --text-dim:  #5a7a96;
+    --mono:      "Space Mono", monospace;
+    --sans:      "Syne", sans-serif;
+    --radius:    10px;
+    --glow:      0 0 24px rgba(0,200,255,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid background ── */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; fill: #000; }
+
+  .logo-text {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(0,200,255,0.08);
+    border: 1px solid rgba(0,200,255,0.2);
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent2);
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--text-dim);
+    max-width: 520px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* ── Main layout ── */
+  .main {
+    position: relative;
+    z-index: 5;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,200,255,0.04);
+    box-shadow: var(--glow);
+  }
+
+  .upload-icon {
+    width: 64px; height: 64px;
+    border-radius: 16px;
+    background: rgba(0,200,255,0.1);
+    border: 1px solid rgba(0,200,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    transition: transform 0.3s;
+  }
+
+  .upload-zone:hover .upload-icon { transform: scale(1.08); }
+
+  .upload-icon svg { width: 28px; height: 28px; stroke: var(--accent); fill: none; stroke-width: 1.5; }
+
+  .upload-zone h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .upload-zone p {
+    font-size: 14px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  .upload-btn {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 12px 32px;
+    background: var(--accent);
+    color: #000;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .upload-btn:hover { background: #33d4ff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,200,255,0.35); }
+
+  #file-input { display: none; }
+
+  /* ── Predict button ── */
+  #predict-btn {
+    display: none;
+    width: 100%;
+    margin-top: 16px;
+    padding: 16px;
+    background: linear-gradient(135deg, #ff3a5c, #ff6b35);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #predict-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,58,92,0.4); }
+  #predict-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  #predict-btn .spinner {
+    display: none;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Preview ── */
+  #preview-container {
+    display: none;
+    margin-top: 16px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  #preview-container .preview-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #preview-img {
+    width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    display: block;
+    background: #000;
+    padding: 8px;
+  }
+
+  #file-info {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 10px 16px;
+  }
+
+  /* ── Results ── */
+  #results {
+    display: none;
+    margin-top: 40px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .results-header h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .status-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #2ecc71;
+    box-shadow: 0 0 8px #2ecc71;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+
+  /* ── Stats row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-card.nerve::before { background: var(--nerve); }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .stat-unit {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 2px;
+  }
+
+  /* ── Image grid ── */
+  .img-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 700px) {
+    .img-grid { grid-template-columns: 1fr; }
+  }
+
+  .img-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .img-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  }
+
+  .img-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .card-header h4 {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .img-card img {
+    width: 100%;
+    display: block;
+    background: #000;
+    image-rendering: pixelated;
+  }
+
+  .img-card .card-footer {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Error ── */
+  #error-box {
+    display: none;
+    margin-top: 16px;
+    background: rgba(255,58,92,0.08);
+    border: 1px solid rgba(255,58,92,0.3);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent2);
+  }
+
+  /* ── Reset ── */
+  #reset-btn {
+    display: none;
+    margin-top: 24px;
+    padding: 12px 28px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-family: var(--sans);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  #reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Footer ── */
+  footer {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+    </div>
+    <div class="logo-text">Neuro<span>Seg</span></div>
+  </div>
+  <div class="badge">U-NET · DEEP LEARNING</div>
+</header>
+
+<!-- ── Hero ── -->
+<div class="hero">
+  <div class="hero-label">Final Year Project · Medical AI</div>
+  <h1>Automated <em>Nerve</em> Segmentation<br>in Ultrasound Images</h1>
+  <p>Upload an ultrasound scan and receive instant AI-powered nerve segmentation using a trained U-Net model.</p>
+</div>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- Upload Zone -->
+  <div class="upload-zone" id="upload-zone">
+    <div class="upload-icon">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </div>
+    <h3>Drop your ultrasound image here</h3>
+    <p>PNG · JPG · BMP · TIFF &nbsp;|&nbsp; Max 16 MB</p>
+    <label for="file-input" class="upload-btn">Browse File</label>
+    <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.bmp,.tif,.tiff" />
+  </div>
+
+  <!-- Preview -->
+  <div id="preview-container">
+    <div class="preview-label">📡 Image Preview</div>
+    <img id="preview-img" alt="Preview" />
+    <div id="file-info">—</div>
+  </div>
+
+  <!-- Error box -->
+  <div id="error-box"></div>
+
+  <!-- Predict button -->
+  <button id="predict-btn" onclick="runPrediction()">
+    <span id="btn-text">⚡ Run Nerve Segmentation</span>
+    <div class="spinner" id="spinner"></div>
+  </button>
+
+  <!-- Reset button -->
+  <button id="reset-btn" onclick="resetAll()">↩ Upload Another Image</button>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="results-header">
+      <div class="status-dot"></div>
+      <h2>Segmentation Results</h2>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Model Confidence</div>
+        <div class="stat-value" id="stat-confidence">—<span class="stat-unit">%</span></div>
+      </div>
+      <div class="stat-card nerve">
+        <div class="stat-label">Nerve Area Detected</div>
+        <div class="stat-value" id="stat-area">—<span class="stat-unit">%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Threshold Applied</div>
+        <div class="stat-value">0.5<span class="stat-unit"> p</span></div>
+      </div>
+    </div>
+
+    <!-- Image grid -->
+    <div class="img-grid">
+      <div class="img-card">
+        <div class="card-header">
+          <div class="card-dot" style="background:#00c8ff"></div>
+          <h4>Original Ultrasound</h4>
+        </div>
+        <img id="res-original" alt="Original" />
+        <div class="card-footer">Grayscale · 128×128</div>
+      </div>
+      <div class="img-card">
+        <div class="card-header">
+          <div class="card-dot" style="background:#8b5cf6"></div>
+          <h4>Predicted Mask</h4>
+        </div>
+        <img id="res-mask" alt="Mask" />
+        <div class="card-footer">Binary · Threshold 0.5</div>
+      </div>
+      <div class="img-card">
+        <div class="card-header">
+          <div class="card-dot" style="background:#ff3a5c"></div>
+          <h4>Nerve Overlay</h4>
+        </div>
+        <img id="res-overlay" alt="Overlay" />
+        <div class="card-footer">Nerve highlighted in red</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ── Footer ── -->
+<footer>
+  Built with <span>TensorFlow · U-Net · Flask</span> &nbsp;|&nbsp; Final Year Project © 2025
+</footer>
+
+<script>
+  const uploadZone  = document.getElementById("upload-zone");
+  const fileInput   = document.getElementById("file-input");
+  const previewCont = document.getElementById("preview-container");
+  const previewImg  = document.getElementById("preview-img");
+  const fileInfo    = document.getElementById("file-info");
+  const predictBtn  = document.getElementById("predict-btn");
+  const btnText     = document.getElementById("btn-text");
+  const spinner     = document.getElementById("spinner");
+  const errorBox    = document.getElementById("error-box");
+  const results     = document.getElementById("results");
+  const resetBtn    = document.getElementById("reset-btn");
+
+  let selectedFile = null;
+
+  // ── Drag and drop ──
+  uploadZone.addEventListener("dragover", e => {
+    e.preventDefault();
+    uploadZone.classList.add("drag-over");
+  });
+
+  uploadZone.addEventListener("dragleave", () => {
+    uploadZone.classList.remove("drag-over");
+  });
+
+  uploadZone.addEventListener("drop", e => {
+    e.preventDefault();
+    uploadZone.classList.remove("drag-over");
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  function handleFile(file) {
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src = e.target.result;
+      previewCont.style.display = "block";
+      fileInfo.textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB · ${file.type || "image"}`;
+      predictBtn.style.display = "block";
+      errorBox.style.display = "none";
+      results.style.display = "none";
+      resetBtn.style.display = "none";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── Run prediction ──
+  async function runPrediction() {
+    if (!selectedFile) return;
+
+    // Show spinner
+    btnText.style.display = "none";
+    spinner.style.display = "block";
+    predictBtn.disabled = true;
+    errorBox.style.display = "none";
+    results.style.display = "none";
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+
+    try {
+      const res = await fetch("/predict", { method: "POST", body: formData });
+      const data = await res.json();
+
+      if (data.error) {
+        showError(data.error);
+      } else {
+        document.getElementById("res-original").src = data.original;
+        document.getElementById("res-mask").src     = data.mask;
+        document.getElementById("res-overlay").src  = data.overlay;
+
+        document.getElementById("stat-confidence").innerHTML =
+          `${data.confidence}<span class="stat-unit">%</span>`;
+        document.getElementById("stat-area").innerHTML =
+          `${data.nerve_area}<span class="stat-unit">%</span>`;
+
+        results.style.display = "block";
+        resetBtn.style.display = "inline-block";
+        results.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (err) {
+      showError("Network error — could not reach the server. Is Flask running?");
+    } finally {
+      btnText.style.display = "block";
+      spinner.style.display = "none";
+      predictBtn.disabled = false;
+    }
+  }
+
+  function showError(msg) {
+    errorBox.textContent = "⚠ " + msg;
+    errorBox.style.display = "block";
+  }
+
+  function resetAll() {
+    selectedFile = null;
+    fileInput.value = "";
+    previewCont.style.display = "none";
+    predictBtn.style.display = "none";
+    results.style.display = "none";
+    errorBox.style.display = "none";
+    resetBtn.style.display = "none";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+</script>
+</body>
+</html>
